@@ -9,6 +9,7 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 - **Stack:** Go and DynamoDB.
 - **Budget:** Keep total operating costs under $5/month.
 - **Logging:** Provide a form and a chat box. Chat accepts a whole session or a single climb, extracts details into the form, and requires the user to review and confirm before saving.
+- **Route matching:** The form and chat suggest matching existing routes before creating a new one, so climbs on the same route stay linked across sessions.
 - **Chat scope:** Logging climbs only for the initial version.
 - **Climbing types:** Support top rope first; shape the data model so other climbing types and strength training can be added later.
 
@@ -16,6 +17,7 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 
 **Routes**
 - Gym
+- Rope number
 - Name
 - Color
 - Grade
@@ -27,16 +29,23 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 - Person
 - Date
 - Route
-- Outcome: sent or not sent
-- Send style, when sent: onsight, flash, redpoint, or other
+- Outcome: sent (clean), finished (reached the top with falls or rests), or not finished
+- Send style (optional), when sent: onsight, flash, or redpoint
+- Falls (optional): number of falls on the go being logged
 - Notes
 
-**Attempts**
-- Attempt number
-- Result: sent, fell, gave up, or other
-- Notes
+**Send styles**
+- Onsight: clean on the first try ever, with no prior information.
+- Flash: clean on the first try that session, even if the route was tried or sent in an earlier session.
+- Redpoint: clean after an earlier try in the same session.
 
-Keep attempts distinct so a climb’s outcome and send style can be recorded separately from what happened on each try.
+These differ from the standard meanings, where a flash is only possible on the first try ever. Save the style the person gives, and leave it blank if they don't give one.
+
+Attempts are not tracked separately. If someone restarts after an early fall, log one climb for the final go: a clean restart is a redpoint. Mention the restart in the notes if it matters.
+
+The app can work out which routes someone tried across sessions from their logged climbs, so this needs no extra field. The definitions and data can be changed later based on user feedback.
+
+Give each climb its own ID so the same person can log the same route more than once in a day.
 
 ## Example Session Input
 
