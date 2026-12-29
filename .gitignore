@@ -1,0 +1,12 @@
+# Go build and test output
+/bin/
+*.test
+*.out
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
