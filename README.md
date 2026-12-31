@@ -74,7 +74,7 @@ Create `infra/cdk.context.json`, or add this setting to it if it already exists:
 }
 ```
 
-Git ignores this file, because CDK also saves account details in it. Keep it: deploying without the `domain` setting removes the custom domain.
+Git ignores this file, because CDK also saves account details in it. Keep it: deploying without the `domain` setting removes the custom domain. `cdk context --clear` erases the setting too, so add it back before you deploy again.
 
 Then run `cdk diff` and `cdk deploy` again. The deploy creates the HTTPS certificate and DNS records, and can take several minutes.
 

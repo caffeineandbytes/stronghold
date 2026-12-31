@@ -95,9 +95,15 @@ class StrongholdStack(Stack):
     ) -> None:
         """Serve the app at a subdomain of an existing Route 53 hosted zone."""
         # stronghold.example.com belongs to the example.com zone.
-        zone = route53.HostedZone.from_lookup(
-            self, "Zone", domain_name=domain.partition(".")[2]
-        )
+        domain = domain.strip().rstrip(".")
+        zone_name = domain.partition(".")[2]
+        if "." not in zone_name:
+            raise ValueError(
+                "domain must be a subdomain of a hosted zone, such as "
+                f"stronghold.example.com, but got {domain!r}"
+            )
+
+        zone = route53.HostedZone.from_lookup(self, "Zone", domain_name=zone_name)
         certificate = acm.Certificate(
             self,
             "Certificate",
