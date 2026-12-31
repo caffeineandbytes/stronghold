@@ -9,6 +9,7 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 - **Stack:** Go and DynamoDB.
 - **Budget:** Keep total operating costs under $5/month.
 - **Hosting:** Run the Go server on AWS Lambda, using the Lambda Web Adapter so the same code runs locally and online. Put an API Gateway HTTP API in front of it to support a custom domain. Don't also enable a Lambda function URL, because it would bypass the gateway.
+- **Deployment:** Define the AWS resources with CDK in Python, in the `infra/` folder.
 - **Cost protection:** Before going online, set an AWS budget alert, API Gateway request limits, and a Lambda concurrency limit. The budget alert only warns; it doesn't stop spending.
 - **Logging:** Provide a form and a chat box. Chat accepts a whole session or a single climb, extracts details into the form, and requires the user to review and confirm before saving.
 - **Route matching:** The form and chat suggest matching existing routes before creating a new one, so climbs on the same route stay linked across sessions.
@@ -70,7 +71,6 @@ The chat flow should turn entries like these into reviewable form fields. When i
 
 ## Open Choices
 
-- Deployment method: how code gets built and released to Lambda.
 - Web address: which domain or subdomain to use.
 - Chat model and provider; Claude Haiku 5.5 on Amazon Bedrock is a candidate.
 - Sign-in provider; Google sign-in is a candidate.
