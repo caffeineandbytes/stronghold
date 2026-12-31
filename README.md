@@ -62,6 +62,24 @@ cdk deploy
 
 The deploy prints the app's public URL. AWS may charge for what you use, so set a budget alert first.
 
+### Use a custom domain (optional)
+
+The domain must be a subdomain of a Route 53 hosted zone in the same AWS account. To use `stronghold.example.com`, the hosted zone would be `example.com`.
+
+Create `infra/cdk.context.json`, or add this setting to it if it already exists:
+
+```json
+{
+  "domain": "stronghold.example.com"
+}
+```
+
+Git ignores this file, because CDK also saves account details in it. Keep it: deploying without the `domain` setting removes the custom domain. `cdk context --clear` erases the setting too, so add it back before you deploy again.
+
+Then run `cdk diff` and `cdk deploy` again. The deploy creates the HTTPS certificate and DNS records, and can take several minutes.
+
+### Remove the app
+
 To remove the app from AWS:
 
 ```sh
