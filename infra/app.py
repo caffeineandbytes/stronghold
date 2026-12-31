@@ -11,6 +11,8 @@ app = cdk.App()
 StrongholdStack(
     app,
     "Stronghold",
+    # Set in cdk.context.json, which isn't committed. See the README.
+    domain=app.node.try_get_context("domain"),
     env=cdk.Environment(
         account=os.getenv("CDK_DEFAULT_ACCOUNT"),
         region=os.getenv("CDK_DEFAULT_REGION"),

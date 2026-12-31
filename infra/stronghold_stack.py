@@ -1,9 +1,12 @@
 from pathlib import Path
 
-from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
+from aws_cdk import Annotations, CfnOutput, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_route53 as route53
+from aws_cdk import aws_route53_targets as targets
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
 
@@ -18,7 +21,14 @@ WEB_ADAPTER_LAYER = "LambdaAdapterLayerArm64:30"
 
 
 class StrongholdStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        domain: str | None = None,
+        **kwargs,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         log_group = logs.LogGroup(
@@ -70,6 +80,49 @@ class StrongholdStack(Stack):
         )
 
         CfnOutput(self, "Url", value=stage.url)
+
+        if domain:
+            self._add_domain(domain, api, stage)
+        else:
+            Annotations.of(self).add_warning_v2(
+                "stronghold:noDomain",
+                "No domain is set. Deploying now removes any custom domain "
+                "this stack already has.",
+            )
+
+    def _add_domain(
+        self, domain: str, api: apigw.HttpApi, stage: apigw.HttpStage
+    ) -> None:
+        """Serve the app at a subdomain of an existing Route 53 hosted zone."""
+        # stronghold.example.com belongs to the example.com zone.
+        zone = route53.HostedZone.from_lookup(
+            self, "Zone", domain_name=domain.partition(".")[2]
+        )
+        certificate = acm.Certificate(
+            self,
+            "Certificate",
+            domain_name=domain,
+            validation=acm.CertificateValidation.from_dns(zone),
+        )
+        domain_name = apigw.DomainName(
+            self, "DomainName", domain_name=domain, certificate=certificate
+        )
+        apigw.ApiMapping(
+            self, "DomainMapping", api=api, domain_name=domain_name, stage=stage
+        )
+        route53.ARecord(
+            self,
+            "DomainRecord",
+            zone=zone,
+            record_name=domain,
+            target=route53.RecordTarget.from_alias(
+                targets.ApiGatewayv2DomainProperties(
+                    domain_name.regional_domain_name,
+                    domain_name.regional_hosted_zone_id,
+                )
+            ),
+        )
+        CfnOutput(self, "DomainUrl", value=f"https://{domain}/")
 
     def _build_server(self) -> lambda_.Code:
         """Compile the Go server for Lambda, which runs a file named bootstrap."""
