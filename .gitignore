@@ -13,3 +13,10 @@
 
 # mise
 mise.toml
+
+# CDK
+/infra/.venv/
+/infra/build/
+/infra/cdk.out/
+/infra/cdk.context.json
+__pycache__/
