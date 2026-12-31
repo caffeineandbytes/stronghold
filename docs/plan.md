@@ -8,6 +8,8 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 
 - **Stack:** Go and DynamoDB.
 - **Budget:** Keep total operating costs under $5/month.
+- **Hosting:** Run the Go server on AWS Lambda, using the Lambda Web Adapter so the same code runs locally and online. Put an API Gateway HTTP API in front of it to support a custom domain. Don't also enable a Lambda function URL, because it would bypass the gateway.
+- **Cost protection:** Before going online, set an AWS budget alert, API Gateway request limits, and a Lambda concurrency limit. The budget alert only warns; it doesn't stop spending.
 - **Logging:** Provide a form and a chat box. Chat accepts a whole session or a single climb, extracts details into the form, and requires the user to review and confirm before saving.
 - **Route matching:** The form and chat suggest matching existing routes before creating a new one, so climbs on the same route stay linked across sessions.
 - **Chat scope:** Logging climbs only for the initial version.
@@ -39,7 +41,7 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 - Flash: clean on the first try that session, even if the route was tried or sent in an earlier session.
 - Redpoint: clean after an earlier try in the same session.
 
-These differ from the standard meanings, where a flash is only possible on the first try ever. Save the style the person gives, and leave it blank if they don't give one.
+Flash and redpoint are defined per session here. In standard usage, a flash is only possible on the first try ever. Save the style the person gives, and leave it blank if they don't give one.
 
 Attempts are not tracked separately. If someone restarts after an early fall, log one climb for the final go: a clean restart is a redpoint. Mention the restart in the notes if it matters.
 
@@ -68,7 +70,8 @@ The chat flow should turn entries like these into reviewable form fields. When i
 
 ## Open Choices
 
-- Hosting and deployment approach; AWS Lambda is a candidate.
+- Deployment method: how code gets built and released to Lambda.
+- Web address: which domain or subdomain to use.
 - Chat model and provider; Claude Haiku 5.5 on Amazon Bedrock is a candidate.
 - Sign-in provider; Google sign-in is a candidate.
 
