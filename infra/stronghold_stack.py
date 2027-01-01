@@ -94,11 +94,17 @@ class StrongholdStack(Stack):
             )
 
     def _add_login_tables(self, web: lambda_.Function) -> None:
-        """Create the login tables and let the server read and write them."""
+        """Create the login tables and give the server only the access it needs."""
+        # Cost protection: requests per second, for each table and index.
+        billing = dynamodb.Billing.on_demand(
+            max_read_request_units=25, max_write_request_units=10
+        )
+
         people = dynamodb.TableV2(
             self,
             "People",
             partition_key=_string_key("username"),
+            billing=billing,
             # Accounts can't be recreated, so keep them even if the stack is
             # destroyed, and allow restoring to an earlier point in time.
             removal_policy=RemovalPolicy.RETAIN,
@@ -116,6 +122,7 @@ class StrongholdStack(Stack):
             self,
             "Sessions",
             partition_key=_string_key("tokenHash"),
+            billing=billing,
             time_to_live_attribute="expiresAt",
             # Finds every session to end when someone resets their password.
             # personId holds the username for now.
@@ -124,6 +131,8 @@ class StrongholdStack(Stack):
                     index_name="byPerson",
                     partition_key=_string_key("personId"),
                     projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+                    max_read_request_units=25,
+                    max_write_request_units=10,
                 )
             ],
             removal_policy=RemovalPolicy.DESTROY,
@@ -134,17 +143,26 @@ class StrongholdStack(Stack):
             self,
             "Links",
             partition_key=_string_key("tokenHash"),
+            billing=billing,
             time_to_live_attribute="expiresAt",
             removal_policy=RemovalPolicy.DESTROY,
         )
 
-        for name, table in {
-            "PEOPLE_TABLE": people,
-            "SESSIONS_TABLE": sessions,
-            "LINKS_TABLE": links,
-        }.items():
-            table.grant_read_write_data(web)
-            web.add_environment(name, table.table_name)
+        people.grant(web, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
+        sessions.grant(
+            web,
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:DeleteItem",
+            "dynamodb:Query",
+        )
+        # Only an admin command creates links. UpdateItem is left out too,
+        # because it creates an item that doesn't exist.
+        links.grant(web, "dynamodb:GetItem", "dynamodb:DeleteItem")
+
+        web.add_environment("PEOPLE_TABLE", people.table_name)
+        web.add_environment("SESSIONS_TABLE", sessions.table_name)
+        web.add_environment("LINKS_TABLE", links.table_name)
 
     def _add_domain(
         self, domain: str, api: apigw.HttpApi, stage: apigw.HttpStage
