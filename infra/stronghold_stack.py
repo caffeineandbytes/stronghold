@@ -3,6 +3,7 @@ from pathlib import Path
 from aws_cdk import Annotations, CfnOutput, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_certificatemanager as acm
+from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_route53 as route53
@@ -62,6 +63,8 @@ class StrongholdStack(Stack):
             environment={"AWS_LWA_PORT": "8080"},
         )
 
+        self._add_login_tables(web)
+
         api = apigw.HttpApi(
             self,
             "Api",
@@ -89,6 +92,59 @@ class StrongholdStack(Stack):
                 "No domain is set. Deploying now removes any custom domain "
                 "this stack already has.",
             )
+
+    def _add_login_tables(self, web: lambda_.Function) -> None:
+        """Create the login tables and let the server read and write them."""
+        people = dynamodb.TableV2(
+            self,
+            "People",
+            partition_key=_string_key("username"),
+            # Accounts can't be recreated, so keep them even if the stack is
+            # destroyed, and allow restoring to an earlier point in time.
+            removal_policy=RemovalPolicy.RETAIN,
+            deletion_protection=True,
+            point_in_time_recovery_specification=(
+                dynamodb.PointInTimeRecoverySpecification(
+                    point_in_time_recovery_enabled=True
+                )
+            ),
+        )
+
+        # DynamoDB can take days to delete expired items, so the server must
+        # also check expiresAt in the two tables below.
+        sessions = dynamodb.TableV2(
+            self,
+            "Sessions",
+            partition_key=_string_key("tokenHash"),
+            time_to_live_attribute="expiresAt",
+            # Finds every session to end when someone resets their password.
+            # personId holds the username for now.
+            global_secondary_indexes=[
+                dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="byPerson",
+                    partition_key=_string_key("personId"),
+                    projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+                )
+            ],
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
+        # Invite links and password reset links.
+        links = dynamodb.TableV2(
+            self,
+            "Links",
+            partition_key=_string_key("tokenHash"),
+            time_to_live_attribute="expiresAt",
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
+        for name, table in {
+            "PEOPLE_TABLE": people,
+            "SESSIONS_TABLE": sessions,
+            "LINKS_TABLE": links,
+        }.items():
+            table.grant_read_write_data(web)
+            web.add_environment(name, table.table_name)
 
     def _add_domain(
         self, domain: str, api: apigw.HttpApi, stage: apigw.HttpStage
@@ -150,3 +206,7 @@ class StrongholdStack(Stack):
                 ".",
             ],
         )
+
+
+def _string_key(name: str) -> dynamodb.Attribute:
+    return dynamodb.Attribute(name=name, type=dynamodb.AttributeType.STRING)
