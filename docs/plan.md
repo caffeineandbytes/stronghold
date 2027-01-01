@@ -8,15 +8,23 @@ Build Stronghold, a mobile-friendly web app for logging gym climbing sessions. S
 
 - **Stack:** Go and DynamoDB.
 - **Budget:** Keep total operating costs under $5/month.
-- **Hosting:** Run the Go server on AWS Lambda, using the Lambda Web Adapter so the same code runs locally and online. Put an API Gateway HTTP API in front of it to support a custom domain, which is set in `infra/cdk.context.json` and not committed. Don't also enable a Lambda function URL, because it would bypass the gateway.
+- **Hosting:** Run the Go server on AWS Lambda, using the Lambda Web Adapter so the same code runs locally and online. Put an API Gateway HTTP API in front of it to support a custom domain, which is set in `infra/cdk.context.json` and not committed. Don't also enable a Lambda function URL, because it would bypass the gateway. When login is added, turn off API Gateway's default address if a custom domain is set, so the app has only one address.
 - **Deployment:** Define the AWS resources with CDK in Python, in the `infra/` folder.
 - **Cost protection:** Before going online, set an AWS budget alert, API Gateway request limits, and a Lambda concurrency limit. The budget alert only warns; it doesn't stop spending.
+- **Login:** People create their own account with a username and password, using one shared invite link. Nobody can sign up without it. The link can be replaced if it leaks, without affecting existing accounts.
+- **Account security:** Store only a bcrypt hash of each password, limit repeated wrong guesses, and keep people signed in with a secure cookie.
+- **Forgotten passwords:** No email is collected, so an admin runs a command that creates a one-time reset link.
 - **Logging:** Provide a form and a chat box. Chat accepts a whole session or a single climb, extracts details into the form, and requires the user to review and confirm before saving.
 - **Route matching:** The form and chat suggest matching existing routes before creating a new one, so climbs on the same route stay linked across sessions.
 - **Chat scope:** Logging climbs only for the initial version.
 - **Climbing types:** Support top rope first; shape the data model so other climbing types and strength training can be added later.
 
 ## Data to Track
+
+**People**
+- Username
+- Password hash
+- Date joined
 
 **Routes**
 - Gym
@@ -64,7 +72,7 @@ The chat flow should turn entries like these into reviewable form fields. When i
 
 1. Show a hello page locally.
 2. Put the page online.
-3. Add login.
+3. Add invite-only sign-up and login.
 4. Add manual climb logging.
 5. Add chat-assisted session entry and review.
 6. Have a test user try the app and use their feedback to choose next improvements.
@@ -72,6 +80,5 @@ The chat flow should turn entries like these into reviewable form fields. When i
 ## Open Choices
 
 - Chat model and provider; Claude Haiku 5.5 on Amazon Bedrock is a candidate.
-- Sign-in provider; Google sign-in is a candidate.
 
 Before adopting any candidate, check that it fits the budget, implementation needs, and deployment plan.
