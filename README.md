@@ -18,8 +18,26 @@ The server accepts connections from other devices on your network, so you can al
 
 ## Test
 
+The database tests use [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), which runs in [Docker](https://docs.docker.com/get-started/get-docker/). They don't need an AWS account.
+
+With Docker running, start the database:
+
 ```sh
-go test ./...
+docker run --rm -d --name stronghold-dynamodb -p 127.0.0.1:8000:8000 amazon/dynamodb-local
+```
+
+Run all the tests:
+
+```sh
+AWS_ENDPOINT_URL_DYNAMODB=http://localhost:8000 go test ./...
+```
+
+Each database test creates its own table and deletes it afterward. Without `AWS_ENDPOINT_URL_DYNAMODB`, `go test ./...` skips the database tests.
+
+Stop the database when you're done. This erases everything in it:
+
+```sh
+docker stop stronghold-dynamodb
 ```
 
 ## Deploy to AWS
